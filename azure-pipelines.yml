@@ -1,0 +1,78 @@
+trigger:
+- feature
+
+pool:
+  name: reshupl
+
+stages:
+
+- stage: Terraforminit
+  displayName: Initilize
+  jobs:
+  - job: Init
+    displayName: First Stage
+    steps:
+    - task: TerraformInstaller@1
+      displayName: t install
+      inputs:
+        terraformVersion: 'latest'
+
+    - task: TerraformTask@5
+      displayName: T init
+      inputs:
+        provider: 'azurerm'
+        command: 'init'
+        workingDirectory: '$(System.DefaultWorkingDirectory)/environments/dev'
+        backendServiceArm: 'PriyanshSC'
+        backendAzureRmStorageAccountName: 'priyanshsg'
+        backendAzureRmContainerName: 'fortfstate'
+        backendAzureRmKey: 'terraform.tfstate'
+
+    - task: TerraformTask@5
+      displayName: vaslidate
+      inputs:
+        provider: 'azurerm'
+        command: 'validate'
+        workingDirectory: '$(System.DefaultWorkingDirectory)/environments/dev'
+
+- stage: TerraformPlan
+  displayName: Planning
+
+  jobs:
+  - job: Init
+    displayName: Plan
+    steps:
+
+    - task: TerraformTask@5
+      inputs:
+        provider: 'azurerm'
+        command: 'init'
+        workingDirectory: '$(System.DefaultWorkingDirectory)/environments/dev'
+        backendServiceArm: 'PriyanshSC'
+        backendAzureRmStorageAccountName: 'priyanshsg'
+        backendAzureRmContainerName: 'fortfstate'
+        backendAzureRmKey: 'terraform.tfstate'
+
+    - task: TerraformTask@5
+      inputs:
+        provider: 'azurerm'
+        command: 'plan'
+        workingDirectory: '$(System.DefaultWorkingDirectory)/environments/dev'
+        environmentServiceNameAzureRM: 'PriyanshSC'
+
+
+- stage: MannualValidation
+  displayName: Validation
+  dependsOn: TerraformPlan
+  jobs:
+  - job: Validation
+    pool: server
+    displayName: MV
+    steps:
+    
+    - task: ManualValidation@1
+      inputs:
+        notifyUsers: 'anshuman1234567@gmail.com'
+
+      
+
